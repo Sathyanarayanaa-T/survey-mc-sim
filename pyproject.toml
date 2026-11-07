@@ -1,0 +1,24 @@
+[project]
+name = "small-sample-survey-simulation"
+version = "1.0.0"
+description = "Monte Carlo simulation evaluating econometric regression, regularized selection, and validity screens in small-sample Likert surveys"
+authors = [
+    { name = "Sathyanarayanaa T", email = "sathyanarayanaa.t.2023.cse@ritchennai.edu.in" }
+]
+requires-python = ">=3.11"
+dependencies = [
+    "numpy>=2.0.0",
+    "scipy>=1.14.0",
+    "pandas>=2.2.0",
+    "statsmodels>=0.14.0",
+    "scikit-learn>=1.5.0",
+    "pyarrow>=17.0.0",
+    "pyyaml>=6.0.0",
+    "joblib>=1.4.0",
+    "matplotlib>=3.9.0",
+    "pytest>=8.0.0",
+]
+
+[tool.pytest.ini_options]
+pythonpath = ["."]
+testpaths = ["tests"]

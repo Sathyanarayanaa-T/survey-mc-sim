@@ -1,0 +1,117 @@
+cv:
+  outer_folds: 5
+  outer_repeats: 2
+  inner_folds_default: 5
+  inner_folds_small_n: 3
+  small_n_threshold: 50
+
+m0:
+  name: Training-fold mean
+  description: Baseline out-of-sample prediction benchmark
+
+m1:
+  name: Hierarchical OLS
+  alpha_level: 0.05
+  cov_type: HC3
+  block1_contextual:
+  - score_B_i
+  - score_B_ii
+  - score_B_iii
+  block2_individual:
+  - score_A_tech
+  - score_A_mkt
+  covariates:
+  - semester
+  - covar_prototype
+  - covar_hackathon
+  - covar_internship
+  contrast_h2:
+    var_positive: score_B_i
+    var_negative: score_B_ii
+
+m1_adj:
+  name: Marker-adjusted Hierarchical OLS
+  alpha_level: 0.05
+  marker_items:
+  - score_M
+
+m2a:
+  name: OLS + pre-specified interaction (Oracle)
+  alpha_level: 0.05
+  interaction_pairs:
+    interaction:
+    - score_A_tech
+    - score_B_i
+    threshold:
+    - score_A_tech
+    - score_B_iii
+    none:
+    - score_A_tech
+    - score_B_i
+
+m2b:
+  name: OLS + all 10 pairwise products (Holm-corrected)
+  alpha_level: 0.05
+  correction_method: holm
+  predictors:
+  - score_A_tech
+  - score_A_mkt
+  - score_B_i
+  - score_B_ii
+  - score_B_iii
+
+m3:
+  name: Elastic Net with pairwise products & stability selection
+  l1_ratios:
+  - 0.5
+  - 0.9
+  - 1.0
+  use_one_se_rule: true
+  stability_selection:
+    n_bootstraps: 100
+    threshold: 0.7
+  predictors:
+  - score_A_tech
+  - score_A_mkt
+  - score_B_i
+  - score_B_ii
+  - score_B_iii
+
+execution:
+  n_jobs: 6
+  master_seed: 20261013
+  results_dir: results
+  failure_log: results/failures.log
+  replications: 1000
+  methods:
+  - M0
+  - M1
+  - M2a
+  - M2b
+  - M3
+  run_stability_selection: true
+
+tiers:
+  tier1:
+    name: tier1
+    description: 68-scenario grid for paper
+    methods:
+    - M0
+    - M1
+    - M2a
+    - M2b
+    - M3
+    replications: 1000
+    scenarios: all
+    run_stability_selection: true
+  tier2:
+    name: tier2
+    description: Reduced ML grid
+    methods:
+    - M0
+    - M1
+    - M2a
+    - M2b
+    - M3
+    replications: 100
+    scenarios: reduced_ml

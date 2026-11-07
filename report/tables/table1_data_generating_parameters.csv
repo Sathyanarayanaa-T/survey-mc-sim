@@ -1,0 +1,11 @@
+Parameter,Base Value (Sensitivity Range)
+Contextual correlations,"rho_12 = 0.35, rho_13 = 0.30, rho_23 = 0.25 (0.10; 0.50)"
+Outcome weights w,"[0.30, 0.15, 0.20, 0.10, 0.15]"
+Target population R2,0.35 (0.20)
+Non-linear variance share psi,"0.00, 0.03, 0.08"
+Factor loadings lambda,"U(0.55, 0.85) (U(0.40, 0.65))"
+Likert category shift,+0.3 (+0.6)
+Item cross-loading,0.0 (0.3; 0.5)
+Outcome contamination kappa,0.0 (0.4)
+Acquiescence weight gamma,0.0 (0.3)
+Sample sizes n,"50, 100, 150, 300"
