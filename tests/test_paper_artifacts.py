@@ -46,3 +46,4 @@ def test_paper_tables_exist():
         # Verify CSV is parseable
         df = pd.read_csv(csv_p)
         assert len(df) > 0, f"Empty CSV table: {csv_p}"
+

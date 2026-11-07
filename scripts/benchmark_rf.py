@@ -84,3 +84,4 @@ if __name__ == "__main__":
     parser.add_argument("--b-refits", type=int, default=50, help="Null refits (default: 50)")
     args = parser.parse_args()
     run_rf_benchmark(n_replications=args.reps, b_refits=args.b_refits)
+

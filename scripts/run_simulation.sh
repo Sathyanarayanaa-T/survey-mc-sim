@@ -85,3 +85,4 @@ echo "==========================================================================
 echo "FULL SIMULATION & REPORTING COMPLETED SUCCESSFULLY in ${duration}s ($((duration / 60)) min)!"
 echo "UTC Completion Time: $(date -u +"%Y-%m-%dT%H:%M:%SZ")"
 echo "================================================================================"
+
