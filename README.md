@@ -183,11 +183,12 @@ survey-mc-sim/
 ## Citation
 
 ```bibtex
-@article{sathyanarayanaa2026evaluating,
-  title={Evaluating Econometric Regression, Regularized Selection, and Validity Screens in Small-Sample Likert Surveys: A Monte Carlo Study Motivated by Deeptech-Commitment Research},
-  author={Sathyanarayanaa, T. and Siddharth, B. and Sanjay, S. and Ashok, M. and Ramasamy, Kumar},
-  journal={Preprint},
-  year={2026}
+@misc{sathyanarayanaa2026evaluating,
+  title        = {Evaluating Econometric Regression, Regularized Selection, and Validity Screens in Small-Sample {Likert} Surveys: A {Monte Carlo} Study Motivated by Deeptech-Commitment Research},
+  author       = {Sathyanarayanaa, T. and Siddharth, B. and Sanjay, S. and Ashok, M. and Ramasamy, Kumar},
+  year         = {2026},
+  note         = {Manuscript under review},
+  howpublished = {\url{https://github.com/sathyanarayanaa-t/survey-mc-sim}}
 }
 ```
 
