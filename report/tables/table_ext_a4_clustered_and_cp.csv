@@ -1,0 +1,4 @@
+Experiment,H1 Type I (HC3),H1 Type I (Cluster-Robust),H2 Type I (HC3),H2 Type I (Cluster-Robust)
+Clustered Null (ICC=0.05),0.9640,0.9640,0.1040,0.1200
+Clustered Null (ICC=0.1),0.9660,0.9660,0.0840,0.1000
+M3 Complementary Pairs (Half-Sample),-,-,M3 FWER = 0.949 (Mean q = 4.60),-

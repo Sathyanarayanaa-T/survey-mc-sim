@@ -20,7 +20,9 @@ from sklearn.linear_model import ElasticNet, ElasticNetCV
 from sklearn.model_selection import KFold
 from sklearn.preprocessing import StandardScaler
 
-from src.methods.m2_interaction import ALL_10_PAIRS, generate_interaction_products
+from src.methods.m2_interaction import ALL_10_PAIRS, PREDICTOR_NAMES, generate_interaction_products
+
+ALL_15_CANDIDATE_TERMS = PREDICTOR_NAMES + [f"{p[0]}_x_{p[1]}" for p in ALL_10_PAIRS]
 
 
 class M3ElasticNet:
@@ -34,6 +36,7 @@ class M3ElasticNet:
         stability_threshold: float = 0.70,
         inner_cv_folds: int = 5,
         random_state: int = 42,
+        resample_method: str = "bootstrap",
     ) -> None:
         self.l1_ratios = l1_ratios if l1_ratios is not None else [0.5, 0.9, 1.0]
         self.use_one_se_rule = use_one_se_rule
@@ -41,6 +44,7 @@ class M3ElasticNet:
         self.stability_threshold = stability_threshold
         self.inner_cv_folds = inner_cv_folds
         self.random_state = random_state
+        self.resample_method = resample_method
 
         self.scaler_: StandardScaler | None = None
         self.model_: ElasticNet | None = None
@@ -51,8 +55,12 @@ class M3ElasticNet:
 
         # Stability selection outputs
         self.selection_frequencies_: dict[tuple[str, str], float] = {}
+        self.selection_frequencies_15_: dict[str, float] = {}
+        self.resample_terms_selected_: list[int] = []
+        self.avg_terms_selected_q_: float = 0.0
         self.detected_: bool = False
         self.max_selection_freq_: float = 0.0
+        self.max_product_selection_freq_: float = 0.0
         self.top1_pair_: tuple[str, str] = ALL_10_PAIRS[0]
 
     def _prepare_full_design(self, X_block2: pd.DataFrame) -> pd.DataFrame:
@@ -153,18 +161,34 @@ class M3ElasticNet:
             return self
 
         # ---------------------------------------------------------------------
-        # Stability Selection (100 bootstrap refits)
+        # Stability Selection (100 resamples)
         # ---------------------------------------------------------------------
         t_start_stab = time.perf_counter()
         rng = np.random.default_rng(self.random_state + 500)
         prod_indices = [self.feature_names_.index(p_col) for p_col in self.product_cols_]
 
-        selection_counts = np.zeros(len(ALL_10_PAIRS), dtype=np.int64)
+        cand_15_names = [c for c in ALL_15_CANDIDATE_TERMS if c in self.feature_names_]
+        cand_15_indices = [self.feature_names_.index(c) for c in cand_15_names]
 
-        for b in range(self.n_bootstraps):
-            boot_idx = rng.choice(n, size=n, replace=True)
-            X_boot = X_scaled[boot_idx]
-            y_boot = y_arr[boot_idx]
+        selection_counts = np.zeros(len(ALL_10_PAIRS), dtype=np.int64)
+        selection_counts_15 = np.zeros(len(cand_15_names), dtype=np.int64)
+        resample_terms_selected: list[int] = []
+
+        if self.resample_method == "complementary_pairs":
+            n_pairs = max(1, self.n_bootstraps // 2)
+            half_n = max(2, n // 2)
+            subsamples = []
+            for _ in range(n_pairs):
+                perm = rng.permutation(n)
+                subsamples.append(perm[:half_n])
+                subsamples.append(perm[half_n:])
+        else:
+            subsamples = [rng.choice(n, size=n, replace=True) for _ in range(self.n_bootstraps)]
+
+        n_fits = len(subsamples)
+        for sub_idx in subsamples:
+            X_sub = X_scaled[sub_idx]
+            y_sub = y_arr[sub_idx]
 
             boot_model = ElasticNet(
                 l1_ratio=self.best_l1_ratio_,
@@ -172,17 +196,30 @@ class M3ElasticNet:
                 max_iter=3000,
                 random_state=rng.integers(1, 1_000_000),
             )
-            boot_model.fit(X_boot, y_boot)
+            boot_model.fit(X_sub, y_sub)
 
-            # Check non-zero coefficients for each interaction product
+            # Check non-zero coefficients for all 15 candidate terms
+            n_sel_in_resample = 0
+            for i, c_idx in enumerate(cand_15_indices):
+                if abs(boot_model.coef_[c_idx]) > 1e-6:
+                    selection_counts_15[i] += 1
+                    n_sel_in_resample += 1
+            resample_terms_selected.append(n_sel_in_resample)
+
+            # Check non-zero coefficients for each interaction product (10 pairs)
             for i, p_idx in enumerate(prod_indices):
                 if abs(boot_model.coef_[p_idx]) > 1e-6:
                     selection_counts[i] += 1
 
-        freqs = selection_counts / self.n_bootstraps
+        freqs = selection_counts / n_fits
+        freqs_15 = selection_counts_15 / n_fits
         self.selection_frequencies_ = {pair: float(f) for pair, f in zip(ALL_10_PAIRS, freqs)}
+        self.selection_frequencies_15_ = {name: float(f) for name, f in zip(cand_15_names, freqs_15)}
+        self.resample_terms_selected_ = resample_terms_selected
+        self.avg_terms_selected_q_ = float(np.mean(resample_terms_selected))
 
         self.max_selection_freq_ = float(np.max(freqs))
+        self.max_product_selection_freq_ = self.max_selection_freq_
         self.detected_ = bool(self.max_selection_freq_ >= self.stability_threshold)
 
         best_idx = int(np.argmax(freqs))
