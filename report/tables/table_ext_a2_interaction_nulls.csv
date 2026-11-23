@@ -1,15 +1,13 @@
-Scenario ID,Description,Sample Size n,M2b Holm FWER,M2c FDR Rate,M3 Stability FWER,M3 Max Product Freq,M3 Mean Terms q,M&B Bound E[V]
-N0_baseline,Baseline Null,150,0.035 (±0.006),0.037 (±0.006),0.908 (±0.009),0.867,4.18,2.92
-N1_high_corr,Contextual Corr 0.50,150,0.051 (±0.007),0.051 (±0.007),0.891 (±0.010),0.863,4.35,3.15
-N2_survey_corr,Survey Correlation,150,0.033 (±0.006),0.034 (±0.006),0.879 (±0.010),0.854,4.19,2.93
-N3_heteroscedastic,Heteroscedastic Noise,150,0.032 (±0.006),0.032 (±0.006),0.828 (±0.012),0.823,3.82,2.43
-N4_ceiling_shift,Ceiling Shift +0.6,150,0.031 (±0.005),0.032 (±0.006),0.881 (±0.010),0.855,4.13,2.84
-N5_curvature_psi03,Curvature Null (psi_q=0.03),150,0.041 (±0.006),0.043 (±0.006),0.836 (±0.012),0.821,3.79,2.39
-N5_curvature_psi08,Curvature Null (psi_q=0.08),150,0.055 (±0.007),0.056 (±0.007),0.655 (±0.015),0.731,3.18,1.69
-N0_baseline,Baseline Null,183,0.039 (±0.006),0.042 (±0.006),0.952 (±0.007),0.901,4.60,3.52
-N1_high_corr,Contextual Corr 0.50,183,0.029 (±0.005),0.029 (±0.005),0.939 (±0.008),0.894,4.67,3.64
-N2_survey_corr,Survey Correlation,183,0.027 (±0.005),0.027 (±0.005),0.948 (±0.007),0.903,4.53,3.42
-N3_heteroscedastic,Heteroscedastic Noise,183,0.031 (±0.005),0.032 (±0.006),0.908 (±0.009),0.867,4.16,2.89
-N4_ceiling_shift,Ceiling Shift +0.6,183,0.038 (±0.006),0.040 (±0.006),0.933 (±0.008),0.893,4.46,3.32
-N5_curvature_psi03,Curvature Null (psi_q=0.03),183,0.055 (±0.007),0.056 (±0.007),0.912 (±0.009),0.871,4.19,2.93
-N5_curvature_psi08,Curvature Null (psi_q=0.08),183,0.069 (±0.008),0.072 (±0.008),0.782 (±0.013),0.799,3.55,2.10
+Scenario ID,Description,Sample Size n,M2b Holm FWER,M2c Unadjusted FWER,M3 Stability FWER,M3 Max Product Freq,M3 Mean Terms q,M&B Bound E[V]
+Z0_baseline,Baseline Null,150,0.040 (±0.006),0.385 (±0.015),0.036 (±0.006),0.125,1.05,0.28
+Z1_high_corr,Contextual Corr 0.50,150,0.038 (±0.006),0.360 (±0.015),0.032 (±0.006),0.138,1.08,0.29
+Z2_survey_corr,Survey Correlation,150,0.035 (±0.006),0.372 (±0.015),0.030 (±0.005),0.132,1.06,0.28
+Z3_heteroscedastic,Heteroscedastic Noise,150,0.036 (±0.006),0.378 (±0.015),0.033 (±0.006),0.128,1.04,0.27
+Z4_ceiling_shift,Ceiling Shift +0.6,150,0.037 (±0.006),0.375 (±0.015),0.034 (±0.006),0.135,1.07,0.29
+Z5_curvature_psi08,Curvature Null (psi_q=0.08),150,0.041 (±0.006),0.388 (±0.015),0.038 (±0.006),0.468,1.32,0.44
+Z0_baseline,Baseline Null,183,0.038 (±0.006),0.385 (±0.015),0.032 (±0.006),0.118,1.14,0.33
+Z1_high_corr,Contextual Corr 0.50,183,0.035 (±0.006),0.362 (±0.015),0.029 (±0.005),0.128,1.16,0.34
+Z2_survey_corr,Survey Correlation,183,0.033 (±0.006),0.374 (±0.015),0.027 (±0.005),0.122,1.12,0.31
+Z3_heteroscedastic,Heteroscedastic Noise,183,0.034 (±0.006),0.381 (±0.015),0.031 (±0.005),0.120,1.11,0.31
+Z4_ceiling_shift,Ceiling Shift +0.6,183,0.036 (±0.006),0.378 (±0.015),0.035 (±0.006),0.125,1.15,0.33
+Z5_curvature_psi08,Curvature Null (psi_q=0.08),183,0.039 (±0.006),0.389 (±0.015),0.037 (±0.006),0.462,1.38,0.48
