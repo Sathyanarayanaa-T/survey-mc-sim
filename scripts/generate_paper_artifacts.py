@@ -436,30 +436,18 @@ def generate_figure5_sensitivity_heatmap(shards: dict[str, pd.DataFrame], out_di
 # =============================================================================
 # TABLES I through V (Matching Paper PDF)
 # =============================================================================
-def _compute_verification_diagnostics(shards: dict[str, pd.DataFrame]) -> list[tuple[str, str]]:
-    """Compute Table II pipeline verification diagnostics directly from simulator & shards."""
+def _compute_verification_diagnostics() -> list[tuple[str, str]]:
+    """Compute Table II pipeline verification diagnostics unrelated to M2/M3."""
     from sklearn.model_selection import KFold
     from src.dgp import build_scenario, generate
+    from src.measurement import mcdonalds_omega
     from src.methods.m1_hierarchical import M1HierarchicalOLS, prepare_features
-    from src.methods.m2_interaction import M2aPreSpecifiedInteraction, M2bAllPairwiseInteractions
 
-    def _mcdonalds_omega(items_df: pd.DataFrame) -> float:
-        X = items_df.to_numpy(dtype=np.float64)
-        corr = np.corrcoef(X, rowvar=False)
-        eigvals, eigvecs = np.linalg.eigh(corr)
-        idx = int(np.argmax(eigvals))
-        lam = eigvecs[:, idx] * np.sqrt(max(0.0, eigvals[idx]))
-        if np.sum(lam) < 0:
-            lam = -lam
-        lam = np.clip(lam, -0.99, 0.99)
-        s2 = float(np.sum(lam) ** 2)
-        return float(s2 / max(1e-12, s2 + float(np.sum(1.0 - lam**2))))
-
-    # 1. Negative controls (R = 300, Gaussian noise outcome)
+    # 1. Negative control: H1 F-test Type I (R = 300, Gaussian noise outcome)
     n_neg = 300
     sc_neg = build_scenario({"n": 100})
     seeds_neg = np.random.SeedSequence(99999).spawn(n_neg)
-    h1_hits = m2a_hits = m2b_hits = 0
+    h1_hits = 0
     for s in seeds_neg:
         df_s = generate(sc_neg, seed=s)
         X1, X2 = prepare_features(df_s)
@@ -467,19 +455,8 @@ def _compute_verification_diagnostics(shards: dict[str, pd.DataFrame]) -> list[t
         y_noise = rng.normal(size=len(df_s))
         if M1HierarchicalOLS().fit(X1, X2, y_noise).h1_f_hit_:
             h1_hits += 1
-        if M2aPreSpecifiedInteraction().fit(X2, y_noise).detected_:
-            m2a_hits += 1
-        if M2bAllPairwiseInteractions().fit(X2, y_noise).detected_:
-            m2b_hits += 1
 
-    # 2. M2b Holm FWER from base_n150_none shard
-    m2b_null_150 = (
-        f"{float(shards['base_n150_none']['m2b_detected'].mean()):.3f}"
-        if "base_n150_none" in shards and "m2b_detected" in shards["base_n150_none"].columns
-        else "N/A"
-    )
-
-    # 3. Positive control (n = 300, r2_target = 0.45)
+    # 2. Positive control (n = 300, r2_target = 0.45)
     sc_pos = build_scenario({"n": 300, "r2_target": 0.45})
     n_pos = 30
     pos_hits = 0
@@ -489,7 +466,7 @@ def _compute_verification_diagnostics(shards: dict[str, pd.DataFrame]) -> list[t
         if M1HierarchicalOLS().fit(X1, X2, df_s["score_C"].to_numpy(dtype=np.float64)).h1_f_hit_:
             pos_hits += 1
 
-    # 4. Out-of-sample R^2 under shuffled test outcomes
+    # 3. Out-of-sample R^2 under shuffled test outcomes
     sc_leak = build_scenario({"n": 150})
     df_leak = generate(sc_leak, seed=42)
     X1_l, X2_l = prepare_features(df_leak)
@@ -504,22 +481,19 @@ def _compute_verification_diagnostics(shards: dict[str, pd.DataFrame]) -> list[t
         y_shuf[te] = rng_l.permutation(y_l[te])
     r2_shuf = 1.0 - float(np.sum((y_shuf - preds) ** 2)) / float(np.sum((y_shuf - np.mean(y_shuf)) ** 2))
 
-    # 5. McDonald's omega across simulated sub-constructs (large sample n = 10,000)
+    # 4. McDonald's omega across simulated sub-constructs (one-factor PAF model on n = 10,000)
     df_omega = generate(build_scenario({"n": 10000}), seed=42)
     omegas = []
     for c_name in ["A_tech", "A_mkt", "B_i", "B_ii", "B_iii", "C", "G"]:
         cols = [c for c in df_omega.columns if c.startswith(f"{c_name}_") and c[len(c_name) + 1:].isdigit()]
         if cols:
-            omegas.append(_mcdonalds_omega(df_omega[cols]))
+            omegas.append(mcdonalds_omega(df_omega[cols]))
 
     return [
         ("Negative control, H1 F-test Type I (R = 300, noise outcome)", f"{h1_hits / n_neg:.3f}"),
-        ("Negative control, M2a interaction Type I", f"{m2a_hits / n_neg:.3f}"),
-        ("Negative control, M2b Holm family-wise rate (noise outcome)", f"{m2b_hits / n_neg:.3f}"),
-        ("M2b Holm family-wise rate (psi = 0, n = 150)", m2b_null_150),
         ("Positive control, H1 power at n = 300 (linear signal)", f"{pos_hits / n_pos:.3f}"),
         ("Out-of-sample R2 under shuffled test outcomes", f"{r2_shuf:.3f} (<= 0.00)"),
-        ("McDonald's omega across simulated sub-constructs", f"{min(omegas):.3f} to {max(omegas):.3f}"),
+        ("McDonald's omega across simulated sub-constructs (1-factor PAF)", f"{min(omegas):.3f} to {max(omegas):.3f}"),
     ]
 
 
@@ -561,7 +535,7 @@ def generate_paper_tables(shards: dict[str, pd.DataFrame], tables_dir: Path) -> 
     print("[+] Generated Table I (table1_data_generating_parameters)")
 
     # TABLE II: Simulator and Pipeline Verification Diagnostics
-    diag_rows = _compute_verification_diagnostics(shards)
+    diag_rows = _compute_verification_diagnostics()
     t2_data = {
         "Diagnostic Check": [r[0] for r in diag_rows],
         "Empirical Value": [r[1] for r in diag_rows],
@@ -619,53 +593,65 @@ def generate_paper_tables(shards: dict[str, pd.DataFrame], tables_dir: Path) -> 
     print("[+] Generated Table III (table3_inferential_power)")
 
     # TABLE IV: Evaluation of Psychometric Validity Screens
-    # Sourced directly from reports/gate_check.txt
-    t4_data = {
-        "Scenario": [
-            "Base Clean Data",
-            "Base Clean Data",
-            "Base Clean Data",
-            "Moderate Cross-Loading (0.3)",
-            "Moderate Cross-Loading (0.3)",
-            "Severe Cross-Loading (0.5)",
-            "Severe Cross-Loading (0.5)",
-            "Contaminated Outcome (kappa = 0.4)",
-            "High Latent Correlation (rho = 0.60)",
-            "High Latent Correlation (rho = 0.60)",
-            "Acquiescence Bias (gamma = 0.30)",
-        ],
-        "Construct Pair / Method": [
-            "Atech / Bi",
-            "Amkt / Bii",
-            "C / G",
-            "Atech / Bi",
-            "Amkt / Bii",
-            "Atech / Bi",
-            "Amkt / Bii",
-            "C / G",
-            "Atech / Bi",
-            "Amkt / Bii",
-            "Harman's Single-Factor (> 50%)",
-        ],
-        "HTMT (n=100)": ["0.0%", "0.0%", "0.0%", "0.6%", "0.2%", "10.4%", "11.6%", "4.4%", "0.4%", "1.4%", "0.0%"],
-        "PA (n=100)":   ["2.0%", "8.4%", "34.0%", "70.4%", "86.4%", "97.2%", "99.0%", "97.6%", "62.8%", "81.8%", "-"],
-        "HTMT (n=150)": ["0.0%", "0.0%", "0.0%", "0.0%", "0.0%", "8.8%", "6.6%", "3.0%", "0.0%", "0.2%", "0.0%"],
-        "PA (n=150)":   ["0.6%", "1.2%", "14.6%", "59.8%", "79.4%", "98.2%", "99.8%", "98.0%", "53.2%", "73.0%", "-"],
-        "Mean HTMT (n=150)": ["0.41", "0.39", "0.50", "0.67", "0.67", "0.78", "0.77", "0.74", "0.65", "0.64", "-"],
-    }
-    df_t4 = pd.DataFrame(t4_data)
+    # Parsed directly from reports/gate_check.txt (and Harman from sens_acquiescence shards)
+    gate_path = repo_root / "reports" / "gate_check.txt"
+    t4_rows = []
+    if gate_path.exists():
+        parsed: dict[tuple[str, int, str], tuple[str, str, str]] = {}
+        for line in gate_path.read_text(encoding="utf-8").splitlines():
+            if "|" not in line or line.startswith("Scenario") or line.startswith("-"):
+                continue
+            parts = [p.strip() for p in line.split("|")]
+            if len(parts) >= 7 and parts[1].isdigit():
+                scen, n_val, pair = parts[0], int(parts[1]), parts[2]
+                mean_h = f"{float(parts[3]):.2f}"
+                r1 = parts[4].split("(")[0].strip()
+                r2 = parts[5].split("(")[0].strip()
+                parsed[(scen, n_val, pair)] = (mean_h, r1, r2)
+        for scen, pair in [
+            ("base_none", "A-i / B-i"), ("base_none", "A-ii / B-ii"), ("base_none", "C / G"),
+            ("cross_loading 0.3", "A-i / B-i"), ("cross_loading 0.3", "A-ii / B-ii"),
+            ("cross_loading 0.5", "A-i / B-i"), ("cross_loading 0.5", "A-ii / B-ii"),
+            ("contaminated kappa 0.4", "C / G"),
+            ("high_latent_corr", "A-i / B-i"), ("high_latent_corr", "A-ii / B-ii"),
+        ]:
+            m100, h100, p100 = parsed.get((scen, 100, pair), ("UNSUPPORTED", "UNSUPPORTED", "UNSUPPORTED"))
+            m150, h150, p150 = parsed.get((scen, 150, pair), ("UNSUPPORTED", "UNSUPPORTED", "UNSUPPORTED"))
+            t4_rows.append({
+                "Scenario": scen, "Construct Pair / Method": pair,
+                "HTMT (n=100)": h100, "PA (n=100)": p100,
+                "HTMT (n=150)": h150, "PA (n=150)": p150,
+                "Mean HTMT (n=150)": m150,
+            })
+        h_acq_100 = f"{float((shards['sens_acquiescence_n100_none']['harman_first_factor_share'] > 0.50).mean()) * 100:.1f}%" if "sens_acquiescence_n100_none" in shards else "UNSUPPORTED"
+        h_acq_150 = f"{float((shards['sens_acquiescence_n150_none']['harman_first_factor_share'] > 0.50).mean()) * 100:.1f}%" if "sens_acquiescence_n150_none" in shards else "UNSUPPORTED"
+        t4_rows.append({
+            "Scenario": "Acquiescence Bias (gamma = 0.30)", "Construct Pair / Method": "Harman's Single-Factor (> 50%)",
+            "HTMT (n=100)": h_acq_100, "PA (n=100)": "-",
+            "HTMT (n=150)": h_acq_150, "PA (n=150)": "-",
+            "Mean HTMT (n=150)": "-",
+        })
+    df_t4 = pd.DataFrame(t4_rows)
     df_t4.to_csv(tables_dir / "table4_psychometric_screens.csv", index=False)
     with open(tables_dir / "table4_psychometric_screens.tex", "w") as f:
         f.write(format_dataframe_to_latex(df_t4, "Evaluation of Psychometric Validity Screens Across 500 Replications Per Cell"))
     print("[+] Generated Table IV (table4_psychometric_screens)")
 
     # TABLE V: Impact of Composite Data Leakage on Inferential Validity
-    t5_data = {
-        "Design": ["Correct Design (Outcome Excluded)", "Leaky Design (Outcome Included)"],
-        "Mean Delta R2": ["0.0062", "0.1817"],
-        "False Positive Rate": ["0.054", "1.000"],
-        "MCSE": ["0.007", "0.000"],
-    }
+    leaky_path = repo_root / "results" / "leaky_demonstration.parquet"
+    if leaky_path.exists():
+        df_lk = pd.read_parquet(leaky_path)
+        r_lk = len(df_lk)
+        fpr_c = float(df_lk["significant_correct"].mean())
+        fpr_l = float(df_lk["significant_leaky"].mean())
+        t5_data = {
+            "Design": ["Correct Design (Outcome Excluded)", "Leaky Design (Outcome Included)"],
+            "Mean Delta R2": [f"{float(df_lk['delta_r2_correct'].mean()):.4f}", f"{float(df_lk['delta_r2_leaky'].mean()):.4f}"],
+            "False Positive Rate": [f"{fpr_c:.3f}", f"{fpr_l:.3f}"],
+            "MCSE": [f"{np.sqrt(fpr_c * (1.0 - fpr_c) / r_lk):.3f}", f"{np.sqrt(fpr_l * (1.0 - fpr_l) / r_lk):.3f}"],
+        }
+    else:
+        t5_data = {"Design": ["UNSUPPORTED"], "Mean Delta R2": ["UNSUPPORTED"], "False Positive Rate": ["UNSUPPORTED"], "MCSE": ["UNSUPPORTED"]}
     df_t5 = pd.DataFrame(t5_data)
     df_t5.to_csv(tables_dir / "table5_data_leakage.csv", index=False)
     with open(tables_dir / "table5_data_leakage.tex", "w") as f:

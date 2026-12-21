@@ -15,50 +15,48 @@ This repository provides the replication suite, experimental configurations, syn
 
 > **"Small-sample Likert surveys: a Monte Carlo benchmark and a case study on engineering students' deeptech venture commitment"**
 
-The project investigates the finite-sample properties of hierarchical linear models, regularized interaction selection (Elastic Net with stability selection), and standard psychometric screening diagnostics across a 68-scenario Monte Carlo benchmark ($N = 50$ to $300$) paired with an empirical case study ($N = 183$).
+The project investigates the finite-sample properties of hierarchical linear models and standard psychometric screening diagnostics across a Monte Carlo benchmark ($N = 50$ to $300$) paired with an empirical case study ($N = 183$).
+
+> **Note on Saved Result Shards (`results/`):** The `M2` and `M3` (`m2a_*`, `m2b_*`, `m2c_*`, `m3_*`) columns present in the archived `results/*.parquet` files come from a faulty earlier implementation and are **not used** in the paper. Interaction-screening claims (`M2a`, `M2b`, `M2c`, `M3`, Random Forest, half-sample check, and `Z0–Z5` stress tests) have been removed from the study.
 
 ---
 
 ## Abstract
 
-Small-sample Likert surveys ($N = 50$ to $300$) are standard in engineering education and entrepreneurship research, where analysts frequently apply regression, interaction tests, and psychometric screens without formal pre-data collection power verification. Motivated by an empirical study evaluating undergraduate deeptech venture commitment, this paper conducts a 68,000-replication Monte Carlo simulation across 68 scenarios to benchmark statistical power, regularized interaction selection, and diagnostic screen sensitivity under measurement flaws. 
+Small-sample Likert surveys ($N = 50$ to $300$) are standard in engineering education and entrepreneurship research, where analysts frequently apply regression and psychometric screens without formal pre-data-collection power verification. Motivated by an empirical study evaluating undergraduate deeptech venture commitment, this paper pairs a Monte Carlo simulation across $N = 50$ to $300$ with an $N = 183$ empirical case study to benchmark statistical power, residual confounding, and diagnostic screen sensitivity under measurement flaws.
 
-In our simulated environment, hierarchical regression achieves 80% power for dispositional block additions ($F$-test) at $n \approx 110$ ($0.927$ at $n = 150$), but a directional contrast between correlated exposure coefficients reaches only $0.079$ power at $n = 150$, requiring roughly 3,000 to 4,000 respondents for 80% power due to measurement error and variance absorption. In exploratory non-linear detection across 10 candidate pairs at comparable family-wise error rates ($\approx 0.03\text{--}0.04$), Elastic Net with stability selection recovers planted interactions at a $0.728$ rate at $n = 150$, outperforming Holm-corrected OLS ($0.163$). Furthermore, the heterotrait-monotrait ratio ($\text{HTMT} > 0.85$) misses severe cross-loadings in over 88% of replications, while parallel analysis over-flags valid, correlated constructs in 53% to 82% of replications. Under the null, Type I error rises with sample size ($0.050$ at $n = 100$ to $0.074$ at $n = 300$) due to residual confounding from noisy contextual items, but returns to nominal ($0.053$) with latent controls. Finally, composite survey leakage inflates explained variance by $29.4\times$ and yields a 100% false-positive rate. We provide practical guidelines, code, and computational benchmarks for small-sample survey analytics.
+In our simulated environment, hierarchical regression achieves 80% power for dispositional block additions ($F$-test) at $n \approx 110$ ($0.927$ at $n = 150$), but a directional contrast between correlated exposure coefficients reaches only $0.079$ power at $n = 150$, requiring roughly 3,000 to 4,000 respondents for 80% power due to measurement error and variance absorption. Furthermore, the heterotrait-monotrait ratio ($\text{HTMT} > 0.85$) misses severe cross-loadings in over 88% of replications, while parallel analysis over-flags valid, correlated constructs in 53% to 82% of replications. Under the null, Type I error rises with sample size ($0.050$ at $n = 100$ to $0.074$ at $n = 300$) due to residual confounding from noisy contextual items, but returns to nominal ($0.053$) with latent controls. Finally, composite survey leakage inflates explained variance by $29.4\times$ and yields a 100% false-positive rate.
 
 ---
 
 ## Primary Empirical Findings
 
 1. **Power Asymmetry Between Hierarchical Blocks and Parameter Contrasts:** Hierarchical block increments ($H_1$) and dominant linear predictors achieve conventional 80% power at modest sample sizes ($n \approx 110\text{--}140$; empirical power $0.927$ at $n = 150$). Conversely, directional contrasts ($H_2$) between correlated predictors attain only $0.079$ power at $n = 150$, requiring an estimated 3,000 to 4,000 respondents to achieve 80% power due to measurement attenuation and collinear variance absorption.
-2. **Superiority of Regularized Stability Selection in Exploratory Spaces:** When screening across a 10-candidate exploratory interaction space at controlled family-wise error rates ($\alpha \approx 0.03\text{--}0.04$), Elastic Net combined with bootstrap stability selection ($\pi_{\text{sel}} \ge 0.70$) yields an interaction recovery rate of $0.728$ at $n = 150$, compared to $0.163$ for Holm-Bonferroni adjusted ordinary least squares.
-3. **Diagnostic Blind Spots in Psychometric Validity Screens:** Standard diagnostic thresholds exhibit substantial limitations: $\text{HTMT} > 0.85$ fails to detect severe cross-loadings ($\lambda_{\text{cross}} = 0.50$) in over 88% of simulation replications. In contrast, Horn's parallel analysis inappropriately rejects valid, highly correlated constructs ($\phi = 0.70$) in 53% to 82% of replications.
-4. **Residual Confounding Induced by Measurement Error:** In models where dispositional predictors covary with latent contextual factors, discrete Likert measurement error preserves residual variance, causing empirical Type I error to inflate from $0.050$ at $n = 100$ to $0.074$ at $n = 300$. Conditioning on perfectly observed latent scores recovers nominal Type I rates ($0.053$).
-5. **Severity of Survey Composite Data Leakage:** Contaminating an independent predictor composite with items from the dependent variable inflates explained variance by a factor of $29.4\times$ (mean $\Delta R^2$ shifts from $0.0062$ to $0.1817$) and induces an empirical false-positive rate of 1.000 (100%) under a true null regime.
+2. **Diagnostic Blind Spots in Psychometric Validity Screens:** Standard diagnostic thresholds exhibit substantial limitations: $\text{HTMT} > 0.85$ fails to detect severe cross-loadings ($\lambda_{\text{cross}} = 0.50$) in over 88% of simulation replications. In contrast, Horn's parallel analysis inappropriately rejects valid, highly correlated constructs ($\phi = 0.70$) in 53% to 82% of replications.
+3. **Residual Confounding Induced by Measurement Error:** In models where dispositional predictors covary with latent contextual factors, discrete Likert measurement error preserves residual variance, causing empirical Type I error to inflate from $0.050$ at $n = 100$ to $0.074$ at $n = 300$. Conditioning on perfectly observed latent scores recovers nominal Type I rates ($0.053$).
+4. **Severity of Survey Composite Data Leakage:** Contaminating an independent predictor composite with items from the dependent variable inflates explained variance by a factor of $29.4\times$ (mean $\Delta R^2$ shifts from $0.0062$ to $0.1817$) and induces an empirical false-positive rate of 1.000 (100%) under a true null regime.
 
 ---
 
 ## Paper Artifacts and Mapping
 
-All figures and tables presented in the manuscript are reproducible from the simulation outputs:
+All surviving figures and tables presented in the manuscript are reproducible from the simulation outputs (see `NUMBERS.md` for a full index of every surviving number and its exact source file/column):
 
 | Manuscript Identifier | Content Description | Target Output Path | Producing Script |
 | :--- | :--- | :--- | :--- |
 | **Figure 1** | Empirical statistical power curves across sample sizes ($H_1$ block test and $H_2$ parameter contrast) | `report/figures/figure2_power_curves.png` | `scripts/generate_paper_artifacts.py` |
 | **Figure 2** | Calibrated empirical null distributions at $n = 183$ ($R = 5,000$) for $H_1$ and $H_2$ | `report/figures/figure_ext1a_h1_calibrated_null.png`, `figure_ext1b_h2_contrast_null.png` | `scripts/generate_extension_figures.py` |
-| **Figure 3** | Interaction detection rates across sample sizes ($M2a$, $M2b$, $M3$) | `report/figures/figure3_interaction_detection.png` | `scripts/generate_paper_artifacts.py` |
 | **Figure S1** | Data Generating Process diagnostics (Likert distributions, correlation matrix, response surfaces) | `report/figures/figure1_dgp_diagnostics.png` | `scripts/generate_paper_artifacts.py` |
-| **Figure S2** | Interaction-null screening FWER across $Z0$–$Z5$ ($M2b$, $M2c$, $M3$) | `report/figures/figure_ext2_interaction_null_screening.png` | `scripts/generate_extension_figures.py` |
-| **Figure S3** | M3 stability selection 15-term retention profiles ($Z0$ vs $Z5$) | `report/figures/figure_ext3_stability_selection_profiles.png` | `scripts/generate_extension_figures.py` |
 | **Table 1 / S-Table 1** | Structural parameter definitions and data-generating specifications | `report/tables/table1_data_generating_parameters.{tex,csv}` | `scripts/generate_paper_artifacts.py` |
-| **Table S3** | Simulator and pipeline numerical verification diagnostics | `report/tables/table2_verification_diagnostics.{tex,csv}` | `scripts/generate_paper_artifacts.py` |
+| **Table S3** | Simulator and pipeline numerical verification diagnostics (unrelated to M2/M3) | `report/tables/table2_verification_diagnostics.{tex,csv}` | `scripts/generate_paper_artifacts.py` |
 | **Table 2** | Inferential power, parameter estimation, and out-of-sample metrics across sample sizes | `report/tables/table3_inferential_power.{tex,csv}` | `scripts/generate_paper_artifacts.py` |
 | **Table 5** | Psychometric validity screening gate failure rates (HTMT and Parallel Analysis) | `report/tables/table4_psychometric_screens.{tex,csv}` | `scripts/run_gate_check.py` |
-| **Table S4** | Quantitative impact of composite data leakage on inferential validity ($n = 150, R = 1,000$) | `report/tables/table5_data_leakage.{tex,csv}` | `src/leaky.py` |
+| **Table S4** | Quantitative impact of composite data leakage on inferential validity | `report/tables/table5_data_leakage.{tex,csv}` | `src/leaky.py` |
 
 ### Empirical Case Study & Mock Data Scripts
 
 * `data/synthetic_mock_survey.csv` — Synthetic $N = 183$ mock dataset reproducing the empirical covariance structure (generated by `scripts/generate_mock_survey.py`, containing no real student responses or identifiers).
-* `scripts/analyze_survey.py` — Runs reliability ($\alpha$, $\omega$), Harman's test, parallel analysis, HTMT, hierarchical OLS ($M1$, HC3), Elastic Net stability selection ($M3$), clustering ICCs, demographic covariates, DEFF sensitivity, and item-overlap checks.
+* `scripts/analyze_survey.py` — Runs reliability ($\alpha$, $\omega$), Harman's test, parallel analysis, HTMT, hierarchical OLS ($M1$, HC3), clustering ICCs, demographic covariates, DEFF sensitivity, and item-overlap checks (`--skip-interactions` skips M3).
 * `scripts/run_lavaan_sem.R` — Runnable R `lavaan` script for 36-item CFA and 28-item multi-indicator latent-variable SEM (MLR, bootstrap CIs via `semhelpinghands`, and ordinal WLSMV).
 
 ---

@@ -1,12 +1,12 @@
 Scenario,Construct Pair / Method,HTMT (n=100),PA (n=100),HTMT (n=150),PA (n=150),Mean HTMT (n=150)
-Base Clean Data,Atech / Bi,0.0%,2.0%,0.0%,0.6%,0.41
-Base Clean Data,Amkt / Bii,0.0%,8.4%,0.0%,1.2%,0.39
-Base Clean Data,C / G,0.0%,34.0%,0.0%,14.6%,0.50
-Moderate Cross-Loading (0.3),Atech / Bi,0.6%,70.4%,0.0%,59.8%,0.67
-Moderate Cross-Loading (0.3),Amkt / Bii,0.2%,86.4%,0.0%,79.4%,0.67
-Severe Cross-Loading (0.5),Atech / Bi,10.4%,97.2%,8.8%,98.2%,0.78
-Severe Cross-Loading (0.5),Amkt / Bii,11.6%,99.0%,6.6%,99.8%,0.77
-Contaminated Outcome (kappa = 0.4),C / G,4.4%,97.6%,3.0%,98.0%,0.74
-High Latent Correlation (rho = 0.60),Atech / Bi,0.4%,62.8%,0.0%,53.2%,0.65
-High Latent Correlation (rho = 0.60),Amkt / Bii,1.4%,81.8%,0.2%,73.0%,0.64
+base_none,A-i / B-i,0.0%,2.0%,0.0%,0.6%,0.41
+base_none,A-ii / B-ii,0.0%,8.4%,0.0%,1.2%,0.39
+base_none,C / G,0.0%,34.0%,0.0%,14.6%,0.50
+cross_loading 0.3,A-i / B-i,0.6%,70.4%,0.0%,59.8%,0.67
+cross_loading 0.3,A-ii / B-ii,0.2%,86.4%,0.0%,79.4%,0.67
+cross_loading 0.5,A-i / B-i,10.4%,97.2%,8.8%,98.2%,0.78
+cross_loading 0.5,A-ii / B-ii,11.6%,99.0%,6.6%,99.8%,0.77
+contaminated kappa 0.4,C / G,4.4%,97.6%,3.0%,98.0%,0.74
+high_latent_corr,A-i / B-i,0.4%,62.8%,0.0%,53.2%,0.65
+high_latent_corr,A-ii / B-ii,1.4%,81.8%,0.2%,73.0%,0.64
 Acquiescence Bias (gamma = 0.30),Harman's Single-Factor (> 50%),0.0%,-,0.0%,-,-

@@ -81,14 +81,20 @@ def plot_figure_ext1a(dpi: int = 300) -> Path:
     ax.legend(loc="upper left", framealpha=0.95)
 
     # Informative annotation text box placed in clear region
+    mcse_base = float(np.sqrt(cal_base * (1.0 - cal_base) / len(p_base)))
+    mcse_survey = float(np.sqrt(cal_survey * (1.0 - cal_survey) / len(p_survey)))
+    rej_base = float(np.mean(p_base <= 0.05))
+    rej_survey = float(np.mean(p_survey <= 0.05))
+    mcse_rej_base = float(np.sqrt(rej_base * (1.0 - rej_base) / len(p_base)))
+    mcse_rej_survey = float(np.sqrt(rej_survey * (1.0 - rej_survey) / len(p_survey)))
     ax.text(
         0.025, 0.045,
         f"Calibrated Empirical p-Value:\n"
-        f"  Base DGP Null:       p = {cal_base:.4f} (MCSE ±0.0024)\n"
-        f"  Survey-Calibrated:   p = {cal_survey:.4f} (MCSE ±0.0022)\n"
+        f"  Base DGP Null:       p = {cal_base:.4f} (MCSE ±{mcse_base:.4f})\n"
+        f"  Survey-Calibrated:   p = {cal_survey:.4f} (MCSE ±{mcse_survey:.4f})\n"
         f"Nominal Rejection Rate (at alpha=0.05):\n"
-        f"  Base DGP Null:       {np.mean(p_base <= 0.05):.3f} (±0.004)\n"
-        f"  Survey-Calibrated:   {np.mean(p_survey <= 0.05):.3f} (±0.004)",
+        f"  Base DGP Null:       {rej_base:.3f} (±{mcse_rej_base:.3f})\n"
+        f"  Survey-Calibrated:   {rej_survey:.3f} (±{mcse_rej_survey:.3f})",
         fontsize=9,
         bbox=dict(boxstyle="round,pad=0.5", facecolor="white", edgecolor="#cccccc", alpha=0.95),
     )
@@ -142,14 +148,16 @@ def plot_figure_ext1b(dpi: int = 300) -> Path:
     ax.grid(True, alpha=0.3)
     ax.legend(loc="upper right", framealpha=0.95)
 
+    mcse_cal_b = float(np.sqrt(p_cal_base * (1.0 - p_cal_base) / len(t_base)))
+    mcse_cal_s = float(np.sqrt(p_cal_survey * (1.0 - p_cal_survey) / len(t_survey)))
     ax.text(
         -3.8, 0.22,
         f"Empirical Contrast Values:\n"
         f"  Observed Diff: beta_Bi - beta_Bii = -0.2412\n"
         f"  HC3 Contrast SE: 0.1031 (t = -2.3393)\n"
         f"Calibrated Two-Sided p-Value:\n"
-        f"  Base Null DGP:       p = {p_cal_base:.4f} (±0.0019)\n"
-        f"  Survey-Calibrated:   p = {p_cal_survey:.4f} (±0.0019)\n"
+        f"  Base Null DGP:       p = {p_cal_base:.4f} (±{mcse_cal_b:.4f})\n"
+        f"  Survey-Calibrated:   p = {p_cal_survey:.4f} (±{mcse_cal_s:.4f})\n"
         f"Type I Error Rate at alpha=0.05:\n"
         f"  Base: {float(df_base['h2_rejected'].mean()):.3f} | Survey: {float(df_survey['h2_rejected'].mean()):.3f}",
         fontsize=9,

@@ -31,6 +31,7 @@ if str(repo_root) not in sys.path:
 from src.measurement import (
     harman_first_factor_share,
     htmt,
+    mcdonalds_omega,
     parallel_analysis,
 )
 from src.methods.m1_hierarchical import M1HierarchicalOLS
@@ -48,22 +49,6 @@ def cronbachs_alpha(items_df: pd.DataFrame) -> float:
     if total_var <= 1e-12:
         return 0.0
     return float((k / (k - 1.0)) * (1.0 - np.sum(item_vars) / total_var))
-
-
-def mcdonalds_omega(items_df: pd.DataFrame) -> float:
-    """Compute McDonald's omega_total via single-factor loadings on standardized items."""
-    X = items_df.to_numpy(dtype=np.float64)
-    corr = np.corrcoef(X, rowvar=False)
-    eigvals, eigvecs = np.linalg.eigh(corr)
-    idx = int(np.argmax(eigvals))
-    lam1 = eigvecs[:, idx] * np.sqrt(max(0.0, eigvals[idx]))
-    if np.sum(lam1) < 0:
-        lam1 = -lam1
-    # Clamp loadings to [0, 0.99] and compute omega = (sum lam)^2 / ((sum lam)^2 + sum(1 - lam^2))
-    lam = np.clip(lam1, -0.99, 0.99)
-    sum_lam_sq = float(np.sum(lam) ** 2)
-    sum_err = float(np.sum(1.0 - lam**2))
-    return float(sum_lam_sq / max(1e-12, sum_lam_sq + sum_err))
 
 # Mapping from canonical construct name to (item_prefix, n_items, reverse_1based_indices)
 SCALE_DEFS = {
@@ -137,7 +122,7 @@ def one_way_icc(y: np.ndarray, groups: pd.Series) -> tuple[float, float, float]:
     return float(icc), float(f_stat), p_val
 
 
-def run_analysis(input_path: Path) -> None:
+def run_analysis(input_path: Path, skip_interactions: bool = False) -> None:
     df_raw = pd.read_csv(input_path)
     n = len(df_raw)
     print("=" * 80)
@@ -199,12 +184,15 @@ def run_analysis(input_path: Path) -> None:
     print(f"  H2 Contrast (Bi - Bii) = {m1.contrast_diff_:.3f}, SE = {m1.contrast_se_:.3f}, two-sided p = {m1.contrast_pvalue_:.4f}")
 
     # 4. Elastic Net Stability Selection (M3)
-    print("\n--- 4. Elastic Net Stability Selection (M3, 100 resamples) ---")
-    m3 = M3ElasticNet(n_bootstraps=100, random_state=42).fit(X2, y, run_stability=True)
-    sorted_pairs = sorted(m3.selection_frequencies_.items(), key=lambda kv: kv[1], reverse=True)
-    for (v1, v2), freq in sorted_pairs:
-        print(f"  {v1} x {v2}: pi_sel = {freq:.2f}")
-    print(f"  Any product >= 0.70: {m3.detected_} (max = {m3.max_selection_freq_:.2f})")
+    if not skip_interactions:
+        print("\n--- 4. Elastic Net Stability Selection (M3, 100 resamples) ---")
+        m3 = M3ElasticNet(n_bootstraps=100, random_state=42).fit(X2, y, run_stability=True)
+        sorted_pairs = sorted(m3.selection_frequencies_.items(), key=lambda kv: kv[1], reverse=True)
+        for (v1, v2), freq in sorted_pairs:
+            print(f"  {v1} x {v2}: pi_sel = {freq:.2f}")
+        print(f"  Any product >= 0.70: {m3.detected_} (max = {m3.max_selection_freq_:.2f})")
+    else:
+        print("\n--- 4. Elastic Net Stability Selection (M3) [SKIPPED] ---")
 
     # 5. Clustering & Covariates & Design-Effect Sensitivity
     print("\n--- 5. Clustering, Covariates & Design-Effect Sensitivity ---")
@@ -254,8 +242,13 @@ def main() -> None:
         default=repo_root / "data" / "synthetic_mock_survey.csv",
         help="Path to de-identified survey CSV (default: data/synthetic_mock_survey.csv)",
     )
+    parser.add_argument(
+        "--skip-interactions",
+        action="store_true",
+        help="Skip M3 interaction screening step",
+    )
     args = parser.parse_args()
-    run_analysis(args.input)
+    run_analysis(args.input, skip_interactions=args.skip_interactions)
 
 
 if __name__ == "__main__":

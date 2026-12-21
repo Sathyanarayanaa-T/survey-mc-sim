@@ -331,3 +331,49 @@ def harman_first_factor_share(items: pd.DataFrame | np.ndarray) -> float:
     eigs = np.linalg.eigvalsh(R)
     max_eig = float(np.max(eigs))
     return float(max_eig / p)
+
+
+def mcdonalds_omega(items: pd.DataFrame | np.ndarray, max_iter: int = 50, tol: float = 1e-6) -> float:
+    """Compute McDonald's omega_total from a one-factor model (iterative principal-axis factoring).
+
+    Estimates unidimensional factor loadings lambda via iterative PAF on the item
+    correlation matrix (initializing communalities with squared multiple correlations),
+    then computes:
+        omega = (sum(lambda))^2 / ((sum(lambda))^2 + sum(1 - lambda^2)).
+    """
+    X = items.to_numpy(dtype=np.float64) if isinstance(items, pd.DataFrame) else np.asarray(items, dtype=np.float64)
+    if X.shape[1] < 2:
+        return float("nan")
+    corr = np.corrcoef(X, rowvar=False)
+    corr = np.nan_to_num(corr, nan=0.0)
+    np.fill_diagonal(corr, 1.0)
+    p = corr.shape[0]
+
+    try:
+        inv_corr = np.linalg.pinv(corr)
+        h2 = 1.0 - 1.0 / np.maximum(np.diag(inv_corr), 1.0)
+        h2 = np.clip(h2, 0.05, 0.99)
+    except np.linalg.LinAlgError:
+        off_diag = np.abs(corr - np.eye(p))
+        h2 = np.clip(np.max(off_diag, axis=1), 0.05, 0.99)
+
+    lam = np.zeros(p, dtype=np.float64)
+    for _ in range(max_iter):
+        r_red = corr.copy()
+        np.fill_diagonal(r_red, h2)
+        eigvals, eigvecs = np.linalg.eigh(r_red)
+        idx = int(np.argmax(eigvals))
+        lam_new = eigvecs[:, idx] * np.sqrt(max(0.0, float(eigvals[idx])))
+        if np.sum(lam_new) < 0:
+            lam_new = -lam_new
+        lam_new = np.clip(lam_new, -0.999, 0.999)
+        h2_new = lam_new ** 2
+        if np.max(np.abs(h2_new - h2)) < tol:
+            lam = lam_new
+            break
+        h2 = h2_new
+        lam = lam_new
+
+    sum_lam_sq = float(np.sum(lam) ** 2)
+    sum_err = float(np.sum(1.0 - lam ** 2))
+    return float(sum_lam_sq / max(1e-12, sum_lam_sq + sum_err))
