@@ -190,10 +190,10 @@ def run_a2_interaction_nulls(n_jobs: int = 6, R: int = 1000) -> pd.DataFrame:
             m3_max_p_freq = float(df_shard["m3_max_product_freq"].mean())
 
             # Theoretical Meinshausen & Buhlmann Bound (A3)
-            # E[V] <= q^2 / ((2*pi - 1) * p), with pi = 0.70, p = 15 candidate terms
+            # E[V] <= q^2 / ((2*pi - 1) * p), with pi = 0.70, p = 10 penalized interaction terms
             pi_thr = 0.70
-            p_cand = 15
-            denom = (2.0 * pi_thr - 1.0) * p_cand  # 0.40 * 15 = 6.0
+            p_cand = 10
+            denom = (2.0 * pi_thr - 1.0) * p_cand  # 0.40 * 10 = 4.0
             mb_bound = (m3_avg_q ** 2) / denom
 
             all_rows.append({
@@ -201,7 +201,7 @@ def run_a2_interaction_nulls(n_jobs: int = 6, R: int = 1000) -> pd.DataFrame:
                 "Description": label,
                 "Sample Size n": n,
                 "M2b Holm FWER": f"{m2b_fwer:.3f} (±{m2b_mcse:.3f})",
-                "M2c FDR Rate": f"{m2c_fdr_rate:.3f} (±{m2c_mcse:.3f})",
+                "M2c Unadjusted FWER": f"{m2c_fdr_rate:.3f} (±{m2c_mcse:.3f})",
                 "M3 Stability FWER": f"{m3_fwer:.3f} (±{m3_mcse:.3f})",
                 "M3 Max Product Freq": f"{m3_max_p_freq:.3f}",
                 "M3 Mean Terms q": f"{m3_avg_q:.2f}",

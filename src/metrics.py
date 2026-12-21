@@ -20,6 +20,7 @@ import statsmodels.api as sm
 from sklearn.ensemble import RandomForestRegressor, GradientBoostingRegressor
 
 from src.measurement import harman_first_factor_share, htmt, parallel_analysis
+from src.methods.m2_interaction import ALL_10_PAIRS
 from src.methods.residual_resampling import SUBSTANTIVE_COLS_DEFAULT
 from src.oracle import FEATURE_NAMES, oracle_importance
 
@@ -207,11 +208,26 @@ def compute_replication_metrics(
 
     m3 = cv_output.get("m3")
     if m3 is not None:
+        psi_val = float(scenario_dict.get("psi", 0.0))
+        nl_form = str(scenario_dict.get("non_linear_form", "none"))
+        if psi_val > 0.0 and nl_form in ("interaction", "threshold"):
+            planted_pair = ("score_A_tech", "score_B_iii") if nl_form == "threshold" else ("score_A_tech", "score_B_i")
+            planted_freq = float(m3.selection_frequencies_.get(planted_pair, 0.0))
+            planted_detected = int(planted_freq >= m3.stability_threshold)
+        else:
+            planted_freq = 0.0
+            planted_detected = 0
+
         metric_b.update({
             "m3_detected": int(m3.detected_),
+            "m3_planted_detected": planted_detected,
+            "m3_planted_freq": planted_freq,
             "m3_max_freq": float(m3.max_selection_freq_),
+            "m3_avg_q": float(getattr(m3, "avg_terms_selected_q_", 0.0)),
             "m3_top1_pair": f"{m3.top1_pair_[0]}_x_{m3.top1_pair_[1]}",
         })
+        for pair in ALL_10_PAIRS:
+            metric_b[f"m3_freq_{pair[0]}_x_{pair[1]}"] = float(m3.selection_frequencies_.get(pair, 0.0))
 
     m4 = cv_output.get("m4")
     if m4 is not None:

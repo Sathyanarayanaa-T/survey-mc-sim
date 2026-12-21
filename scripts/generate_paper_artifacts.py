@@ -268,8 +268,9 @@ def generate_figure3_interaction_detection(shards: dict[str, pd.DataFrame], out_
             tpr_points = []
             for n in n_vals:
                 sc_name = f"base_n{n}_{cell_type}"
-                if sc_name in shards and col in shards[sc_name].columns:
-                    val = float(shards[sc_name][col].mean())
+                use_col = "m3_planted_detected" if (col == "m3_detected" and sc_name in shards and "m3_planted_detected" in shards[sc_name].columns) else col
+                if sc_name in shards and use_col in shards[sc_name].columns:
+                    val = float(shards[sc_name][use_col].mean())
                     tpr_points.append((n, val))
             if tpr_points:
                 has_data = True
@@ -435,6 +436,93 @@ def generate_figure5_sensitivity_heatmap(shards: dict[str, pd.DataFrame], out_di
 # =============================================================================
 # TABLES I through V (Matching Paper PDF)
 # =============================================================================
+def _compute_verification_diagnostics(shards: dict[str, pd.DataFrame]) -> list[tuple[str, str]]:
+    """Compute Table II pipeline verification diagnostics directly from simulator & shards."""
+    from sklearn.model_selection import KFold
+    from src.dgp import build_scenario, generate
+    from src.methods.m1_hierarchical import M1HierarchicalOLS, prepare_features
+    from src.methods.m2_interaction import M2aPreSpecifiedInteraction, M2bAllPairwiseInteractions
+
+    def _mcdonalds_omega(items_df: pd.DataFrame) -> float:
+        X = items_df.to_numpy(dtype=np.float64)
+        corr = np.corrcoef(X, rowvar=False)
+        eigvals, eigvecs = np.linalg.eigh(corr)
+        idx = int(np.argmax(eigvals))
+        lam = eigvecs[:, idx] * np.sqrt(max(0.0, eigvals[idx]))
+        if np.sum(lam) < 0:
+            lam = -lam
+        lam = np.clip(lam, -0.99, 0.99)
+        s2 = float(np.sum(lam) ** 2)
+        return float(s2 / max(1e-12, s2 + float(np.sum(1.0 - lam**2))))
+
+    # 1. Negative controls (R = 300, Gaussian noise outcome)
+    n_neg = 300
+    sc_neg = build_scenario({"n": 100})
+    seeds_neg = np.random.SeedSequence(99999).spawn(n_neg)
+    h1_hits = m2a_hits = m2b_hits = 0
+    for s in seeds_neg:
+        df_s = generate(sc_neg, seed=s)
+        X1, X2 = prepare_features(df_s)
+        rng = np.random.default_rng(int(s.generate_state(1)[0]))
+        y_noise = rng.normal(size=len(df_s))
+        if M1HierarchicalOLS().fit(X1, X2, y_noise).h1_f_hit_:
+            h1_hits += 1
+        if M2aPreSpecifiedInteraction().fit(X2, y_noise).detected_:
+            m2a_hits += 1
+        if M2bAllPairwiseInteractions().fit(X2, y_noise).detected_:
+            m2b_hits += 1
+
+    # 2. M2b Holm FWER from base_n150_none shard
+    m2b_null_150 = (
+        f"{float(shards['base_n150_none']['m2b_detected'].mean()):.3f}"
+        if "base_n150_none" in shards and "m2b_detected" in shards["base_n150_none"].columns
+        else "N/A"
+    )
+
+    # 3. Positive control (n = 300, r2_target = 0.45)
+    sc_pos = build_scenario({"n": 300, "r2_target": 0.45})
+    n_pos = 30
+    pos_hits = 0
+    for s in np.random.SeedSequence(54321).spawn(n_pos):
+        df_s = generate(sc_pos, seed=s)
+        X1, X2 = prepare_features(df_s)
+        if M1HierarchicalOLS().fit(X1, X2, df_s["score_C"].to_numpy(dtype=np.float64)).h1_f_hit_:
+            pos_hits += 1
+
+    # 4. Out-of-sample R^2 under shuffled test outcomes
+    sc_leak = build_scenario({"n": 150})
+    df_leak = generate(sc_leak, seed=42)
+    X1_l, X2_l = prepare_features(df_leak)
+    y_l = df_leak["score_C"].to_numpy(dtype=np.float64)
+    kf = KFold(n_splits=5, shuffle=True, random_state=42)
+    preds = np.zeros(len(y_l), dtype=np.float64)
+    y_shuf = np.zeros(len(y_l), dtype=np.float64)
+    rng_l = np.random.default_rng(20261013)
+    for tr, te in kf.split(X2_l):
+        m1_l = M1HierarchicalOLS().fit(X1_l.iloc[tr], X2_l.iloc[tr], y_l[tr])
+        preds[te] = m1_l.predict(X2_l.iloc[te])
+        y_shuf[te] = rng_l.permutation(y_l[te])
+    r2_shuf = 1.0 - float(np.sum((y_shuf - preds) ** 2)) / float(np.sum((y_shuf - np.mean(y_shuf)) ** 2))
+
+    # 5. McDonald's omega across simulated sub-constructs (large sample n = 10,000)
+    df_omega = generate(build_scenario({"n": 10000}), seed=42)
+    omegas = []
+    for c_name in ["A_tech", "A_mkt", "B_i", "B_ii", "B_iii", "C", "G"]:
+        cols = [c for c in df_omega.columns if c.startswith(f"{c_name}_") and c[len(c_name) + 1:].isdigit()]
+        if cols:
+            omegas.append(_mcdonalds_omega(df_omega[cols]))
+
+    return [
+        ("Negative control, H1 F-test Type I (R = 300, noise outcome)", f"{h1_hits / n_neg:.3f}"),
+        ("Negative control, M2a interaction Type I", f"{m2a_hits / n_neg:.3f}"),
+        ("Negative control, M2b Holm family-wise rate (noise outcome)", f"{m2b_hits / n_neg:.3f}"),
+        ("M2b Holm family-wise rate (psi = 0, n = 150)", m2b_null_150),
+        ("Positive control, H1 power at n = 300 (linear signal)", f"{pos_hits / n_pos:.3f}"),
+        ("Out-of-sample R2 under shuffled test outcomes", f"{r2_shuf:.3f} (<= 0.00)"),
+        ("McDonald's omega across simulated sub-constructs", f"{min(omegas):.3f} to {max(omegas):.3f}"),
+    ]
+
+
 def generate_paper_tables(shards: dict[str, pd.DataFrame], tables_dir: Path) -> None:
     """Generate all 5 publication tables matching paper PDF."""
     tables_dir.mkdir(parents=True, exist_ok=True)
@@ -473,25 +561,10 @@ def generate_paper_tables(shards: dict[str, pd.DataFrame], tables_dir: Path) -> 
     print("[+] Generated Table I (table1_data_generating_parameters)")
 
     # TABLE II: Simulator and Pipeline Verification Diagnostics
+    diag_rows = _compute_verification_diagnostics(shards)
     t2_data = {
-        "Diagnostic Check": [
-            "Negative control, H1 F-test Type I (R = 300, noise outcome)",
-            "Negative control, M2a interaction Type I",
-            "Negative control, M2b Holm family-wise rate (noise outcome)",
-            "M2b Holm family-wise rate (psi = 0, n = 150)",
-            "Positive control, H1 power at n = 300 (linear signal)",
-            "Out-of-sample R2 under shuffled test outcomes",
-            "McDonald's omega across simulated sub-constructs",
-        ],
-        "Empirical Value": [
-            "0.037",
-            "0.020",
-            "0.033",
-            "0.040",
-            "1.000",
-            "<= 0.00",
-            "0.767 to 0.832",
-        ],
+        "Diagnostic Check": [r[0] for r in diag_rows],
+        "Empirical Value": [r[1] for r in diag_rows],
     }
     df_t2 = pd.DataFrame(t2_data)
     df_t2.to_csv(tables_dir / "table2_verification_diagnostics.csv", index=False)

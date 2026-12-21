@@ -156,7 +156,12 @@ def run_nested_cv(
     # M3 ElasticNet with Stability Selection (100 bootstrap resamples)
     if "M3" in active_methods:
         t0 = time.perf_counter()
-        m3_full = M3ElasticNet(random_state=seed).fit(X_block2, y, run_stability=run_stability_selection)
+        has_planted = float(scenario_dict.get("psi", 0.0)) > 0.0
+        m3_target = m2a_pair if has_planted else None
+        m3_full = M3ElasticNet(
+            random_state=seed,
+            target_pair=m3_target,
+        ).fit(X_block2, y, run_stability=run_stability_selection)
         time_full_fit["m3"] = time.perf_counter() - t0
         full_fits["m3"] = m3_full
 

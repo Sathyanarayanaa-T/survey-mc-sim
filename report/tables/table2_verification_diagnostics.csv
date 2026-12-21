@@ -1,8 +1,8 @@
 Diagnostic Check,Empirical Value
-"Negative control, H1 F-test Type I (R = 300, noise outcome)",0.037
-"Negative control, M2a interaction Type I",0.020
-"Negative control, M2b Holm family-wise rate (noise outcome)",0.033
-"M2b Holm family-wise rate (psi = 0, n = 150)",0.040
+"Negative control, H1 F-test Type I (R = 300, noise outcome)",0.033
+"Negative control, M2a interaction Type I",0.057
+"Negative control, M2b Holm family-wise rate (noise outcome)",0.020
+"M2b Holm family-wise rate (psi = 0, n = 150)",0.029
 "Positive control, H1 power at n = 300 (linear signal)",1.000
-Out-of-sample R2 under shuffled test outcomes,<= 0.00
-McDonald's omega across simulated sub-constructs,0.767 to 0.832
+Out-of-sample R2 under shuffled test outcomes,-0.276 (<= 0.00)
+McDonald's omega across simulated sub-constructs,0.848 to 0.878

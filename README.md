@@ -1,21 +1,21 @@
-# Evaluating Econometric Regression, Regularized Selection, and Validity Screens in Small-Sample Likert Surveys: A Monte Carlo Study Motivated by Deeptech-Commitment Research
+# Small-Sample Likert Surveys: A Monte Carlo Benchmark and a Case Study on Engineering Students' Deeptech Venture Commitment
 
 **Authors:**
 * **Sathyanarayanaa T** &mdash; Department of Computer Science and Engineering, Rajalakshmi Institute of Technology, Chennai, India (`sathyanarayanaa.t.2023.cse@ritchennai.edu.in`)
-* **Siddharth B** &mdash; Department of Computer Science and Engineering, Rajalakshmi Institute of Technology, Chennai, India (`siddharth.b.2023.cse@ritchennai.edu.in`)
-* **Sanjay S** &mdash; Department of Computer Science and Engineering, Rajalakshmi Institute of Technology, Chennai, India (`sanjay.s.2023.cse@ritchennai.edu.in`)
-* **Ashok M** &mdash; Department of Computer Science and Engineering, Rajalakshmi Institute of Technology, Chennai, India (`ashok.m@ritchennai.edu.in`)
-* **Kumar Ramasamy** &mdash; Department of Computer Science and Engineering, Knowledge Institute of Technology, Salem, India (`rkumarnk@gmail.com`)
+* **Ashok M** &mdash; Department of Computer Science and Engineering, Rajalakshmi Institute of Technology, Chennai, India
+* **Siddharth B** &mdash; Department of Computer Science and Engineering, Rajalakshmi Institute of Technology, Chennai, India
+* **Sanjay S** &mdash; Department of Computer Science and Engineering, Rajalakshmi Institute of Technology, Chennai, India
+* **Kumar Ramasamy** &mdash; Department of Computer Science and Engineering, Knowledge Institute of Technology, Salem, India
 
 ---
 
 ## Overview
 
-This repository provides the replication suite, experimental configurations, simulation datasets, and artifact generation scripts for the empirical study:
+This repository provides the replication suite, experimental configurations, synthetic mock survey data, simulation outputs, and artifact generation scripts for the study:
 
-> **"Evaluating Econometric Regression, Regularized Selection, and Validity Screens in Small-Sample Likert Surveys: A Monte Carlo Study Motivated by Deeptech-Commitment Research"**
+> **"Small-sample Likert surveys: a Monte Carlo benchmark and a case study on engineering students' deeptech venture commitment"**
 
-The project investigates the finite-sample properties of hierarchical linear models, regularized interaction selection, and standard psychometric screening diagnostics across 68,000 Monte Carlo replications under measurement noise, ceiling effects, and correlated latent constructs typical of small-sample survey research ($N = 50$ to $300$).
+The project investigates the finite-sample properties of hierarchical linear models, regularized interaction selection (Elastic Net with stability selection), and standard psychometric screening diagnostics across a 68-scenario Monte Carlo benchmark ($N = 50$ to $300$) paired with an empirical case study ($N = 183$).
 
 ---
 
@@ -43,16 +43,23 @@ All figures and tables presented in the manuscript are reproducible from the sim
 
 | Manuscript Identifier | Content Description | Target Output Path | Producing Script |
 | :--- | :--- | :--- | :--- |
-| **Figure 1** | Data Generating Process diagnostics (Likert distributions, correlation matrix, response surfaces) | `report/figures/figure1_dgp_diagnostics.png` | `scripts/generate_paper_artifacts.py` |
-| **Figure 2** | Empirical statistical power curves across sample sizes ($H_1$ block test and $H_2$ parameter contrast) | `report/figures/figure2_power_curves.png` | `scripts/generate_paper_artifacts.py` |
-| **Figure 3** | Interaction detection true positive and false positive rates (M2a Oracle, M2b Holm OLS, M3 Elastic Net) | `report/figures/figure3_interaction_detection.png` | `scripts/generate_paper_artifacts.py` |
-| **Figure 4** | Survey composite data leakage distributions and false-positive rates under $H_1$-null | `report/figures/figure4_data_leakage.png` | `scripts/generate_paper_artifacts.py` |
-| **Figure 5** | Sensitivity analysis heatmap across stress conditions ($n = 150$, 3 representative configurations) | `report/figures/figure5_sensitivity_heatmap.png` | `scripts/generate_paper_artifacts.py` |
-| **Table I** | Structural parameter definitions and data-generating specifications | `report/tables/table1_data_generating_parameters.{tex,csv}` | `scripts/generate_paper_artifacts.py` |
-| **Table II** | Simulator and pipeline numerical verification diagnostics | `report/tables/table2_verification_diagnostics.{tex,csv}` | `scripts/generate_paper_artifacts.py` |
-| **Table III** | Inferential power, parameter estimation, and out-of-sample metrics across sample sizes | `report/tables/table3_inferential_power.{tex,csv}` | `scripts/generate_paper_artifacts.py` |
-| **Table IV** | Psychometric validity screening gate failure rates (HTMT and Parallel Analysis across 500 replications) | `report/tables/table4_psychometric_screens.{tex,csv}` | `scripts/run_gate_check.py` |
-| **Table V** | Quantitative impact of composite data leakage on inferential validity ($n = 150, R = 1,000$) | `report/tables/table5_data_leakage.{tex,csv}` | `src/leaky.py` |
+| **Figure 1** | Empirical statistical power curves across sample sizes ($H_1$ block test and $H_2$ parameter contrast) | `report/figures/figure2_power_curves.png` | `scripts/generate_paper_artifacts.py` |
+| **Figure 2** | Calibrated empirical null distributions at $n = 183$ ($R = 5,000$) for $H_1$ and $H_2$ | `report/figures/figure_ext1a_h1_calibrated_null.png`, `figure_ext1b_h2_contrast_null.png` | `scripts/generate_extension_figures.py` |
+| **Figure 3** | Interaction detection rates across sample sizes ($M2a$, $M2b$, $M3$) | `report/figures/figure3_interaction_detection.png` | `scripts/generate_paper_artifacts.py` |
+| **Figure S1** | Data Generating Process diagnostics (Likert distributions, correlation matrix, response surfaces) | `report/figures/figure1_dgp_diagnostics.png` | `scripts/generate_paper_artifacts.py` |
+| **Figure S2** | Interaction-null screening FWER across $Z0$–$Z5$ ($M2b$, $M2c$, $M3$) | `report/figures/figure_ext2_interaction_null_screening.png` | `scripts/generate_extension_figures.py` |
+| **Figure S3** | M3 stability selection 15-term retention profiles ($Z0$ vs $Z5$) | `report/figures/figure_ext3_stability_selection_profiles.png` | `scripts/generate_extension_figures.py` |
+| **Table 1 / S-Table 1** | Structural parameter definitions and data-generating specifications | `report/tables/table1_data_generating_parameters.{tex,csv}` | `scripts/generate_paper_artifacts.py` |
+| **Table S3** | Simulator and pipeline numerical verification diagnostics | `report/tables/table2_verification_diagnostics.{tex,csv}` | `scripts/generate_paper_artifacts.py` |
+| **Table 2** | Inferential power, parameter estimation, and out-of-sample metrics across sample sizes | `report/tables/table3_inferential_power.{tex,csv}` | `scripts/generate_paper_artifacts.py` |
+| **Table 5** | Psychometric validity screening gate failure rates (HTMT and Parallel Analysis) | `report/tables/table4_psychometric_screens.{tex,csv}` | `scripts/run_gate_check.py` |
+| **Table S4** | Quantitative impact of composite data leakage on inferential validity ($n = 150, R = 1,000$) | `report/tables/table5_data_leakage.{tex,csv}` | `src/leaky.py` |
+
+### Empirical Case Study & Mock Data Scripts
+
+* `data/synthetic_mock_survey.csv` — Synthetic $N = 183$ mock dataset reproducing the empirical covariance structure (generated by `scripts/generate_mock_survey.py`, containing no real student responses or identifiers).
+* `scripts/analyze_survey.py` — Runs reliability ($\alpha$, $\omega$), Harman's test, parallel analysis, HTMT, hierarchical OLS ($M1$, HC3), Elastic Net stability selection ($M3$), clustering ICCs, demographic covariates, DEFF sensitivity, and item-overlap checks.
+* `scripts/run_lavaan_sem.R` — Runnable R `lavaan` script for 36-item CFA and 28-item multi-indicator latent-variable SEM (MLR, bootstrap CIs via `semhelpinghands`, and ordinal WLSMV).
 
 ---
 

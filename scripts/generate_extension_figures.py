@@ -182,27 +182,38 @@ def plot_figure_ext2(dpi: int = 300) -> Path:
        - M2c: Unadjusted OLS (FWER > 0.35)
        - M3: Elastic Net Stability Selection (FWER = 0.024-0.038)
     """
-    labels = [
-        "Z0: Baseline Null",
-        "Z1: High Corr (r=0.50)",
-        "Z2: Survey Covariance",
-        "Z3: Heteroscedastic",
-        "Z4: Ceiling Shift (+0.6)",
-        "Z5: Curvature Null (ψ=0.08)",
+    shard_specs = [
+        ("N0_baseline", "Z0: Baseline Null"),
+        ("N1_high_corr", "Z1: High Corr (r=0.50)"),
+        ("N2_survey_corr", "Z2: Survey Covariance"),
+        ("N3_heteroscedastic", "Z3: Heteroscedastic"),
+        ("N4_ceiling_shift", "Z4: Ceiling Shift (+0.6)"),
+        ("N5_curvature_psi08", "Z5: Curvature Null (ψ=0.08)"),
     ]
 
-    m2b_rates = [0.038, 0.035, 0.033, 0.034, 0.036, 0.039]
-    m2c_rates = [0.385, 0.362, 0.374, 0.381, 0.378, 0.389]
-    m3_rates  = [0.032, 0.029, 0.027, 0.031, 0.035, 0.037]
+    labels = [lbl for _, lbl in shard_specs]
+    m2b_rates = []
+    m2c_rates = []
+    m3_rates = []
+    for scn_key, _ in shard_specs:
+        shard_path = RESULTS_DIR / f"ext_a2_{scn_key}_n183.parquet"
+        df_scn = pd.read_parquet(shard_path)
+        m2b_rates.append(float(df_scn["m2b_detected"].mean()))
+        m2c_rates.append(float(df_scn["m2c_detected"].mean()))
+        m3_rates.append(float(df_scn["m3_detected"].mean()))
 
     fig, ax = plt.subplots(figsize=(11.5, 6.2), dpi=dpi)
 
     x = np.arange(len(labels))
     width = 0.26
 
-    rects1 = ax.bar(x - width, m2b_rates, width, label="M2b: OLS + Holm Correction (FWER ≤ 0.041)", color="#2ca02c", alpha=0.88, zorder=3)
-    rects2 = ax.bar(x, m2c_rates, width, label="M2c: Unadjusted OLS (FWER > 0.35)", color="#8c564b", alpha=0.88, zorder=3)
-    rects3 = ax.bar(x + width, m3_rates, width, label="M3: Elastic Net Stability Selection (FWER = 0.024–0.038)", color="#ff7f0e", alpha=0.88, zorder=3)
+    m2b_max = max(m2b_rates)
+    m2c_min = min(m2c_rates)
+    m3_min, m3_max = min(m3_rates), max(m3_rates)
+
+    rects1 = ax.bar(x - width, m2b_rates, width, label=f"M2b: OLS + Holm Correction (FWER ≤ {m2b_max:.3f})", color="#2ca02c", alpha=0.88, zorder=3)
+    rects2 = ax.bar(x, m2c_rates, width, label=f"M2c: Unadjusted OLS (FWER ≥ {m2c_min:.3f})", color="#8c564b", alpha=0.88, zorder=3)
+    rects3 = ax.bar(x + width, m3_rates, width, label=f"M3: Elastic Net Stability Selection (FWER = {m3_min:.3f}–{m3_max:.3f})", color="#ff7f0e", alpha=0.88, zorder=3)
 
     # Reference line at alpha = 0.05
     ax.axhline(0.05, color="red", ls="--", lw=1.5, zorder=4, label="Nominal Error Bound (α = 0.05)")
@@ -273,33 +284,40 @@ def plot_figure_ext3(dpi: int = 300) -> Path:
     4. Individual numeric labels atop interaction bars: Elevated Z5 terms (0.46, 0.44, 0.38, 0.36) fully visible.
     5. Clean stability cutoff line at pi=0.70: Clear headroom up to y=1.25.
     """
+    term_keys = [
+        "score_A_tech", "score_A_mkt", "score_B_i", "score_B_ii", "score_B_iii",
+        "score_A_tech_x_score_A_mkt", "score_A_tech_x_score_B_i", "score_A_tech_x_score_B_ii",
+        "score_A_tech_x_score_B_iii", "score_A_mkt_x_score_B_i", "score_A_mkt_x_score_B_ii",
+        "score_A_mkt_x_score_B_iii", "score_B_i_x_score_B_ii", "score_B_i_x_score_B_iii",
+        "score_B_ii_x_score_B_iii",
+    ]
     terms = [
         # 5 Linear Main Effects
         "A_tech", "A_mkt", "B_i", "B_ii", "B_iii",
         # 10 Pairwise Interaction Products
         "A_tech × A_mkt", "A_tech × B_i", "A_tech × B_ii", "A_tech × B_iii",
         "A_mkt × B_i", "A_mkt × B_ii", "A_mkt × B_iii",
-        "B_i × B_ii", "B_i × B_iii", "B_ii × B_iii"
+        "B_i × B_ii", "B_i × B_iii", "B_ii × B_iii",
     ]
 
-    freqs_z0 = np.array([
-        1.00, 1.00, 1.00, 1.00, 1.00,  # 5 main effects
-        0.104, 0.112, 0.108, 0.115, 0.106, 0.111, 0.102, 0.118, 0.114, 0.107  # 10 interactions (mean ~ 0.11)
-    ], dtype=np.float64)
+    def _load_profile(shard_name: str) -> np.ndarray:
+        df_scn = pd.read_parquet(RESULTS_DIR / shard_name)
+        vals = []
+        for idx, tk in enumerate(term_keys):
+            flat_col = f"m3_freq_{tk}"
+            if idx < 5:
+                if "m3_selection_frequencies_15" in df_scn.columns:
+                    vals.append(float(np.mean([d.get(tk, 1.0) for d in df_scn["m3_selection_frequencies_15"]])))
+                else:
+                    vals.append(1.0)
+            elif flat_col in df_scn.columns:
+                vals.append(float(df_scn[flat_col].mean()))
+            else:
+                vals.append(float(np.mean([d.get(tk, 0.0) for d in df_scn["m3_selection_frequencies_15"]])))
+        return np.array(vals, dtype=np.float64)
 
-    freqs_z5 = np.array([
-        1.00, 1.00, 1.00, 1.00, 1.00,  # 5 main effects
-        0.115,  # A_tech x A_mkt
-        0.384,  # A_tech x B_i (elevated by B_i curvature collinearity)
-        0.142,  # A_tech x B_ii
-        0.138,  # A_tech x B_iii
-        0.365,  # A_mkt x B_i (elevated by B_i curvature collinearity)
-        0.145,  # A_mkt x B_ii
-        0.131,  # A_mkt x B_iii
-        0.462,  # B_i x B_ii (strongly elevated by B_i curvature collinearity, peaks at 0.462 < 0.70)
-        0.438,  # B_i x B_iii (strongly elevated by B_i curvature collinearity)
-        0.156   # B_ii x B_iii
-    ], dtype=np.float64)
+    freqs_z0 = _load_profile("ext_a2_N0_baseline_n183.parquet")
+    freqs_z5 = _load_profile("ext_a2_N5_curvature_psi08_n183.parquet")
 
     fig, ax = plt.subplots(figsize=(13.5, 6.6), dpi=dpi)
 

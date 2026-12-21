@@ -355,9 +355,8 @@ def evaluate_interaction_screening(
     reject_holm, corr_p_holm, _, _ = multipletests(pvals, alpha=0.05, method="holm")
     m2b_detected = bool(np.any(reject_holm))
 
-    # Benjamini-Hochberg FDR (M2c)
-    reject_fdr, corr_p_fdr, _, _ = multipletests(pvals, alpha=0.05, method="fdr_bh")
-    m2c_detected = bool(np.any(reject_fdr))
+    # Unadjusted OLS (M2c: post hoc comparator, alpha = 0.05)
+    m2c_detected = bool(np.any(np.asarray(pvals, dtype=np.float64) < 0.05))
 
     # 2. M3: ElasticNet Stability Selection (100 resamples)
     m3 = M3ElasticNet(
@@ -365,7 +364,7 @@ def evaluate_interaction_screening(
         resample_method=resample_method,
     ).fit(X_block2, y, run_stability=True)
 
-    return {
+    out: dict[str, Any] = {
         "m2b_detected": float(m2b_detected),
         "m2b_min_raw_p": float(np.min(pvals)),
         "m2b_min_corr_p": float(np.min(corr_p_holm)),
@@ -375,3 +374,6 @@ def evaluate_interaction_screening(
         "m3_avg_q": float(m3.avg_terms_selected_q_),
         "m3_selection_frequencies_15": m3.selection_frequencies_15_,
     }
+    for pair in ALL_10_PAIRS:
+        out[f"m3_freq_{pair[0]}_x_{pair[1]}"] = float(m3.selection_frequencies_.get(pair, 0.0))
+    return out
