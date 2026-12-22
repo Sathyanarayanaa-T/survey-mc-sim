@@ -1,11 +1,9 @@
 #!/usr/bin/env python3
-"""Generate publication figures for extension analyses (A1, A2, A3).
+"""Generate publication figures for extension analyses (A1).
 
 Produces:
 - figure_ext1a_h1_calibrated_null.png (and figure_calibrated_null_h1.png)
 - figure_ext1b_h2_contrast_null.png (and figure_calibrated_null_h2.png)
-- figure_ext2_interaction_null_screening.png (and figure_null_interaction_screening.png)
-- figure_ext3_stability_selection_profiles.png (and figure_stability_selection_profiles.png)
 """
 
 from __future__ import annotations
@@ -409,6 +407,4 @@ if __name__ == "__main__":
 
     plot_figure_ext1a(dpi=args.dpi)
     plot_figure_ext1b(dpi=args.dpi)
-    plot_figure_ext2(dpi=args.dpi)
-    plot_figure_ext3(dpi=args.dpi)
-    print("All extension figures regenerated successfully with zero overlapping text boxes!")
+    print("All extension figures regenerated successfully!")

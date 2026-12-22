@@ -688,10 +688,9 @@ def main():
     shards = load_all_shards(results_dir)
     print(f"Loaded {len(shards)} Parquet scenario shards from {results_dir}.\n")
 
-    # Generate Figures 1 through 5
+    # Generate kept Figures (1, 2, 4, 5)
     generate_figure1_dgp_diagnostics(fig_dir, dpi=args.dpi)
     generate_figure2_power_curves(shards, fig_dir, dpi=args.dpi)
-    generate_figure3_interaction_detection(shards, fig_dir, dpi=args.dpi)
     generate_figure4_data_leakage(results_dir, fig_dir, dpi=args.dpi)
     generate_figure5_sensitivity_heatmap(shards, fig_dir, dpi=args.dpi)
 

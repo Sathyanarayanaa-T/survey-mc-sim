@@ -122,17 +122,7 @@ Detailed log outputs and screening failure rates are recorded in `reports/gate_c
 
 ---
 
-### 5. Tree-Based Estimator Benchmark (Section IV-G)
-
-To run the representative Random Forest interaction detection benchmark described in Section IV-G ($n = 150, \psi = 0.08, R = 100\text{ replications}, B = 50\text{ null refits}$):
-
-```bash
-uv run python scripts/benchmark_rf.py --reps 100 --b-refits 50
-```
-
----
-
-### 6. Verification Test Suite
+### 5. Verification Test Suite
 
 To verify numerical routines, psychometric indices, estimation models, and data integrity:
 
@@ -148,11 +138,13 @@ uv run pytest
 survey-mc-sim/
 ├── config/
 │   ├── scenarios.yaml               # Factorial scenario grid (68 conditions, sample sizes, loadings)
-│   └── methods.yaml                 # Estimator specifications (M0, M1, M2a, M2b, M3) & parameters
+│   └── methods.yaml                 # Estimator specifications (M0, M1) & parameters
+├── data/
+│   └── synthetic_mock_survey.csv    # Synthetic N=183 mock survey matching empirical covariance
 ├── src/
 │   ├── __init__.py
 │   ├── dgp.py                       # Factor-analytic DGP, Likert discretization, ceiling shift
-│   ├── measurement.py               # Psychometrics: HTMT, Horn's Parallel Analysis, Harman screen
+│   ├── measurement.py               # Psychometrics: HTMT, Horn's Parallel Analysis, Harman, 1-factor omega
 │   ├── oracle.py                    # Permutation-based oracle feature importance calculations
 │   ├── harness.py                   # Nested cross-validation execution harness
 │   ├── metrics.py                   # Performance evaluation metrics (power, Type I error, recovery)
@@ -161,24 +153,24 @@ survey-mc-sim/
 │   └── methods/
 │       ├── __init__.py
 │       ├── m0_baseline.py           # Training-fold mean null baseline estimator
-│       ├── m1_hierarchical.py       # Hierarchical OLS with F-tests, individual t-tests, & H2 contrast
-│       ├── m2_interaction.py        # M2a (Oracle interaction) & M2b (Holm-corrected exploratory OLS)
-│       ├── m3_elasticnet.py         # ElasticNetCV with bootstrap stability selection (pi >= 0.70)
-│       ├── m4_random_forest.py      # Random Forest estimator with out-of-bag hyperparameter tuning
-│       └── residual_resampling.py   # Residual-resampling permutation test routine
+│       └── m1_hierarchical.py       # Hierarchical OLS with F-tests, individual t-tests, & H2 contrast
 ├── scripts/
-│   ├── generate_paper_artifacts.py  # Master script generating Figures 1-5 and Tables I-V
-│   ├── run_simulation.sh            # Production batch runner for the 68,000-replication pipeline
-│   ├── run_gate_check.py            # Reproduces Table IV psychometric screening evaluations
-│   └── benchmark_rf.py              # Reproduces Section IV-G Random Forest benchmark
+│   ├── analyze_survey.py            # Empirical survey pipeline (reliability, validity, M1 OLS, clustering)
+│   ├── run_lavaan_sem.R             # Runnable R lavaan 36-item CFA and 28-item latent-variable SEM
+│   ├── generate_mock_survey.py      # Generates data/synthetic_mock_survey.csv
+│   ├── generate_paper_artifacts.py  # Generates kept paper figures and Tables I-V
+│   ├── generate_extension_figures.py # Generates calibrated null figures (ext1a, ext1b)
+│   ├── run_simulation.sh            # Production batch runner for the Monte Carlo pipeline
+│   └── run_gate_check.py            # Reproduces Table IV psychometric screening evaluations
 ├── report/
-│   ├── figures/                     # 300 DPI publication figures (figure1 through figure5)
-│   └── tables/                      # Publication tables in LaTeX (.tex) and CSV format (table1-table5)
+│   ├── figures/                     # 300 DPI publication figures
+│   └── tables/                      # Publication tables in LaTeX (.tex) and CSV format
 ├── reports/
 │   ├── gate_check.txt               # Raw execution log for psychometric gate checks
 │   └── reliability_check.txt        # Empirical scale reliability assessments
-├── results/                         # 68 Parquet result shards (43 MB) + leaky demonstration shard
+├── results/                         # Parquet result shards (M2/M3 columns unused) + leaky shard
 ├── tests/                           # Unit and integration test suite (31 tests)
+├── NUMBERS.md                       # Surviving paper numbers with exact source files & columns
 ├── pyproject.toml                   # Project metadata and dependency specifications
 └── README.md                        # Documentation and replication instructions
 ```
@@ -188,12 +180,12 @@ survey-mc-sim/
 ## Citation
 
 ```bibtex
-@misc{sathyanarayanaa2026evaluating,
-  title        = {Evaluating Econometric Regression, Regularized Selection, and Validity Screens in Small-Sample {Likert} Surveys: A {Monte Carlo} Study Motivated by Deeptech-Commitment Research},
-  author       = {Sathyanarayanaa, T. and Siddharth, B. and Sanjay, S. and Ashok, M. and Ramasamy, Kumar},
+@misc{sathyanarayanaa2026smallsample,
+  title        = {Small-sample {Likert} surveys: a {Monte Carlo} benchmark and a case study on engineering students' deeptech venture commitment},
+  author       = {Sathyanarayanaa, T. and Ashok, M. and Siddharth, B. and Sanjay, S. and Ramasamy, Kumar},
   year         = {2026},
-  note         = {Manuscript under review},
-  howpublished = {\url{https://github.com/sathyanarayanaa-t/survey-mc-sim}}
+  note         = {Manuscript under review; code tag v1.0-submission},
+  howpublished = {\url{https://github.com/Sathyanarayanaa-T/survey-mc-sim}}
 }
 ```
 

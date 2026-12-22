@@ -15,7 +15,6 @@ def test_paper_figures_exist():
     expected_figures = [
         "figure1_dgp_diagnostics.png",
         "figure2_power_curves.png",
-        "figure3_interaction_detection.png",
         "figure4_data_leakage.png",
         "figure5_sensitivity_heatmap.png",
     ]
